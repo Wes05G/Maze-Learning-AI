@@ -1,0 +1,57 @@
+import numpy as np
+import random
+from Character import ACTIONS
+from Character import Environment
+
+#Q-Table initialization
+class QTableAgent:
+    def __init__(self, maze_rows=10, maze_cols=10):
+        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, fixed_maze = True) 
+        # Set to True if using fixed maze for training
+        self.maze_rows = maze_rows
+        self.maze_cols = maze_cols
+        self.Q = np.zeros((self.env.maze.height, self.env.maze.width, len(ACTIONS)))
+        self.learning_rate = 0.1
+        self.discount_factor = 0.9
+        self.epsilon = 1.0
+        self.epsilon_min = 0.01
+        self.epsilon_decay = 0.99
+
+    #How the model chooses an action based on the current state and exploration-exploitation strategy
+    def choose_action(self, state):
+
+        if random.random() < self.epsilon:
+            return random.choice(ACTIONS)
+        else:
+            return int(np.argmax(self.Q[state]))
+        
+    #Update Q-table using the Q-learning formula
+    def update_Q_table(self, state, action, reward, next_state):
+        next_max = np.max(self.Q[next_state])
+        
+        # Q-learning formula
+        self.Q[state][action] += self.learning_rate * (
+            reward + self.discount_factor * next_max - self.Q[state][action])
+
+    #Trains the agent over multiple episodes    
+    def train(self, num_episodes=1000):
+        for episode in range(num_episodes):
+            state = self.env.reset()
+            done = False
+
+            while not done:
+                # Choose an action
+                action = self.choose_action(state)  
+                next_state, reward, done = self.env.step(action)
+                # Update Q-value
+                self.update_Q_table(state, action, reward, next_state)
+                state = next_state
+
+            if episode % 100 == 0:
+                print(f"Episode {episode}/{num_episodes} completed. Steps: {self.env.steps}. Epsilon: {self.epsilon:.4f}")
+                
+            self.epsilon = max(self.epsilon * self.epsilon_decay, self.epsilon_min)
+
+if __name__ == "__main__":
+    agent = QTableAgent(maze_rows=10, maze_cols=10)
+    agent.train()
