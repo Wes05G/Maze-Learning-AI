@@ -6,7 +6,7 @@ from Character import Environment
 #Q-Table initialization
 class QTableAgent:
     def __init__(self, maze_rows=10, maze_cols=10):
-        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, fixed_maze = True) 
+        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols) 
         # Set to True if using fixed maze for training
         self.maze_rows = maze_rows
         self.maze_cols = maze_cols

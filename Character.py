@@ -15,7 +15,8 @@ MAX_STEPS      = 2000
 
 
 class Environment:
-    def __init__(self, maze_rows=10, maze_cols=10, fixed_maze=False):
+    def __init__(self, maze_rows=10, maze_cols=10, fixed_maze=True):
+        # Set to True if using fixed maze for training False for random
         self.maze_rows = maze_rows
         self.maze_cols = maze_cols
         self.fixed_maze = fixed_maze
@@ -82,44 +83,8 @@ class Environment:
 
         return tuple(walls + [dist_r, dist_c])
 
+    #Lets agent choose state format
     def get_state_for_agent(self, use_local=False):
         if use_local:
             return self._get_local_state()
         return self._get_state()
-
-    def display(self):
-        grid = self.maze.grid.copy()
-        print()
-        for row_i, row in enumerate(grid):
-            line = ""
-            for col_i, cell in enumerate(row):
-                if [row_i, col_i] == self.agent_pos:
-                    line += "A"
-                elif (row_i, col_i) == self.maze.exit:
-                    line += "E"
-                elif cell == 1:
-                    line += "#"
-                else:
-                    line += " "
-            print(line)
-        print()
-
-
-if __name__ == "__main__":
-    env = Environment(maze_rows=6, maze_cols=6, fixed_maze=False)
-
-    print("Initial maze (A=agent, E=exit):")
-    env.display()
-
-    print(f"Start state:       {env._get_state()}")
-    print(f"Local obs state:   {env._get_local_state()}")
-
-    # Take a few random steps
-    import random
-    for i in range(5):
-        action = random.choice(ACTIONS)
-        action_name = ["UP","DOWN","LEFT","RIGHT"][action]
-        state, reward, done = env.step(action)
-        print(f"Step {i+1}: {action_name:5s} → state={state}, reward={reward:4}, done={done}")
-        if done:
-            break
