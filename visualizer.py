@@ -3,16 +3,15 @@ import sys
 from Character import Environment, ACTIONS
 import random
 
-# Colors
-WHITE  = (255, 255, 255)
-BLACK  = (30,  30,  30)
-GREEN  = (50,  200, 100)   # agent
-RED    = (220, 70,  70)    # exit
-GRAY   = (180, 180, 180)   # open cell
-YELLOW = (255, 220, 50)    # start
+WHITE  = (255, 255, 255)    #Floor
+BLACK  = (30,  30,  30)     #Wall
+GREEN  = (50,  200, 100)    # agent
+RED    = (220, 70,  70)     # exit
+GRAY   = (180, 180, 180)    # open cell
+YELLOW = (255, 220, 50)     # start
 
-CELL_SIZE = 30  # pixels per grid cell
-FPS = 10        # steps per second (lower = easier to watch)
+CELL_SIZE = 30
+FPS = 10
 
 
 class Visualizer:
@@ -71,7 +70,7 @@ class Visualizer:
             self.clock.tick(FPS)
 
             if done:
-                pygame.time.delay(1500)   # pause before next episode
+                pygame.time.delay(1500)
                 state = self.env.reset()
                 done  = False
                 continue

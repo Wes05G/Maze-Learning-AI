@@ -2,11 +2,11 @@ import numpy as np
 import random
 
 
+# Grid is (2*rows+1) x (2*cols+1) so walls fit between cells
 class Maze:
     def __init__(self, rows=10, cols=10):
         self.rows = rows
         self.cols = cols
-        # Actual grid is (2*rows+1) x (2*cols+1) so walls fit between cells
         self.height = 2 * rows + 1
         self.width = 2 * cols + 1
         self.grid = None
@@ -14,8 +14,8 @@ class Maze:
         self.exit = (self.height - 2, self.width - 2)
         self.generate()
 
+    #Fills the grid with walls
     def generate(self):
-        # Fill everything with walls
         self.grid = np.ones((self.height, self.width), dtype=int)
 
         # Carve passages using recursive backtracker
@@ -31,20 +31,20 @@ class Maze:
             for dr, dc in [(-2, 0), (2, 0), (0, -2), (0, 2)]:
                 nr, nc = r + dr, c + dc
                 if 1 <= nr < self.height - 1 and 1 <= nc < self.width - 1:
-                    if self.grid[nr][nc] == 1:  # still a wall = unvisited
+                    if self.grid[nr][nc] == 1:
                         neighbors.append((nr, nc, dr, dc))
 
             if neighbors:
                 nr, nc, dr, dc = random.choice(neighbors)
-                self.grid[nr][nc] = 0                   # carve the neighbor cell
-                self.grid[r + dr // 2][c + dc // 2] = 0 # carve the wall between
+                self.grid[nr][nc] = 0
+                self.grid[r + dr // 2][c + dc // 2] = 0 
                 stack.append((nr, nc))
             else:
-                stack.pop()  # dead end, backtrack
+                stack.pop()
 
-        # Open entry and exit through the border
-        self.grid[0][1] = 0                             # top border (entry)
-        self.grid[self.height - 1][self.width - 2] = 0  # bottom border (exit)
+        # Open entry and exit to the maze
+        self.grid[0][1] = 0
+        self.grid[self.height - 1][self.width - 2] = 0
 
     def display(self):
         for row in self.grid:

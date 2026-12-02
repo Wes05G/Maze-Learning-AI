@@ -11,14 +11,14 @@ ACTIONS = [UP, DOWN, LEFT, RIGHT]
 REWARD_EXIT    =  100
 REWARD_STEP    =   -1
 REWARD_WALL    =   -5
-MAX_STEPS      = 2000  # prevent infinite episodes
+MAX_STEPS      = 2000
 
 
 class Environment:
     def __init__(self, maze_rows=10, maze_cols=10, fixed_maze=False):
         self.maze_rows = maze_rows
         self.maze_cols = maze_cols
-        self.fixed_maze = fixed_maze  # True = Part 1 (same maze), False = Part 2 (new maze each episode)
+        self.fixed_maze = fixed_maze
         self.maze = None
         self.agent_pos = None
         self.steps = 0
@@ -41,7 +41,6 @@ class Environment:
         # Check if move hits a wall or goes out of bounds
         if not self.maze.in_bounds(nr, nc) or self.maze.is_wall(nr, nc):
             reward = REWARD_WALL
-            # Agent stays in place
         else:
             self.agent_pos = [nr, nc]
             reward = REWARD_STEP
@@ -69,13 +68,13 @@ class Environment:
         er, ec = self.maze.exit
 
         walls = []
-        for dr, dc in [(-1,0),(1,0),(0,-1),(0,1),   # 1 step away
-                        (-2,0),(2,0),(0,-2),(0,2)]:  # 2 steps away
+        for dr, dc in [(-1,0),(1,0),(0,-1),(0,1),
+                        (-2,0),(2,0),(0,-2),(0,2)]:
             nr, nc = r + dr, c + dc
             if self.maze.in_bounds(nr, nc):
                 walls.append(float(self.maze.is_wall(nr, nc)))
             else:
-                walls.append(1.0)  # treat out-of-bounds as wall
+                walls.append(1.0)
 
         # Normalized direction vector toward exit
         dist_r = (er - r) / self.maze.height
