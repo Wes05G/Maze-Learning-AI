@@ -38,6 +38,7 @@ class QTableAgent:
         for episode in range(num_episodes):
             state = self.env.reset()
             done = False
+            total_reward = 0
 
             while not done:
                 # Choose an action
@@ -46,10 +47,11 @@ class QTableAgent:
                 # Update Q-value
                 self.update_Q_table(state, action, reward, next_state)
                 state = next_state
+                total_reward += reward
 
             if episode % 100 == 0:
-                print(f"Episode {episode}/{num_episodes} completed. Steps: {self.env.steps}. Epsilon: {self.epsilon:.4f}")
-                
+                print(f"Episode {episode}/{num_episodes}. Steps: {self.env.steps}, Total Reward: {total_reward}, Epsilon: {self.epsilon:.4f}")
+
             self.epsilon = max(self.epsilon * self.epsilon_decay, self.epsilon_min)
 
 if __name__ == "__main__":

@@ -113,11 +113,11 @@ class DQNAgent:
                 if self.steps_done % self.model_update == 0:
                     self.model_network.load_state_dict(self.model.state_dict())
 
-            print(f"Episode {episode + 1}/{episodes}, Total Reward: {total_reward}, Epsilon: {self.epsilon:.4f}")
+            print(f"Episode {episode + 1}/{episodes}, Steps: {self.env.steps}, Total Reward: {total_reward}, Epsilon: {self.epsilon:.4f}")
 
             # Decay epsilon
             if self.epsilon > self.epsilon_min:
                 self.epsilon *= self.epsilon_decay
 
 if __name__ == "__main__":
-   DQNAgent().train(episodes=1000)
+    DQNAgent().train(episodes=1000)
