@@ -25,7 +25,7 @@ class Visualizer:
         pygame.display.set_caption("Maze Learning AI")
         self.clock = pygame.time.Clock()
 
-    def draw(self):
+    def draw(self, trail=()):
         maze  = self.env.maze
         agent = self.env.agent_pos
 
@@ -45,6 +45,11 @@ class Visualizer:
                 pygame.draw.rect(self.screen, color, rect)
                 pygame.draw.rect(self.screen, GRAY, rect, 1)  # grid lines
 
+        # Draw the squares the agent has already walked through
+        for tr, tc in trail:
+            center = (tc * CELL_SIZE + CELL_SIZE // 2, tr * CELL_SIZE + CELL_SIZE // 2)
+            pygame.draw.circle(self.screen, GREEN, center, CELL_SIZE // 6)
+
         # Draw agent on top
         ar, ac = agent
         agent_rect = pygame.Rect(ac * CELL_SIZE + 4, ar * CELL_SIZE + 4,
@@ -63,10 +68,11 @@ class Visualizer:
         """Runs a random agent so you can see the maze and movement."""
         state = self.env.reset()
         done  = False
+        trail = []
 
         while True:
             self.handle_events()
-            self.draw()
+            self.draw(trail=trail)
             self.clock.tick(FPS)
 
             if done:
@@ -77,9 +83,41 @@ class Visualizer:
 
             action = random.choice(ACTIONS)
             state, reward, done = self.env.step(action)
+            trail.append(self.env.agent_pos)
 
+    def run_trained_agent(self, choose_action, episodes=5, max_steps=300):
+        """Watch a trained agent play. choose_action(state) -> action."""
+        for _ in range(episodes):
+            state = self.env.reset()
+            done  = False
+            steps = 0
+            trail = []
+
+            while not done and steps < max_steps:
+                self.handle_events()
+                self.draw(trail=trail)
+                self.clock.tick(FPS)
+
+                action = choose_action(state)
+                state, reward, done = self.env.step(action)
+                trail.append(self.env.agent_pos)
+                steps += 1
+
+            self.draw(trail=trail)
+            pygame.time.delay(1500)
 
 if __name__ == "__main__":
-    env = Environment(maze_rows=10, maze_cols=10, fixed_maze=False)
-    vis = Visualizer(env)
-    vis.run_random_agent()
+    import importlib.util
+    import numpy as np
+
+    # Load "Q-table agent.py" (its name has a space, so normal import won't work)
+    spec = importlib.util.spec_from_file_location("q_table_agent", "Q-table agent.py")
+    q_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(q_mod)
+
+    # Train first, then watch it use what it learned
+    agent = q_mod.QTableAgent(maze_rows=10, maze_cols=10)
+    agent.train(num_episodes=1000)
+
+    vis = Visualizer(agent.env)          # same env = same maze it trained on
+    vis.run_trained_agent(lambda state: int(np.argmax(agent.Q[state])))
