@@ -1,0 +1,123 @@
+import random
+from collections import deque
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from Character import ACTIONS, Environment
+
+#Replaces Q-Table
+class DQN(nn.Module):
+    def __init__(self, state_size, action_size):
+        super(DQN, self).__init__()
+        self.net = nn.Sequential(
+            nn.Linear(state_size, 64),
+            nn.ReLU(),
+            nn.Linear(64, 64),
+            nn.ReLU(),
+            nn.Linear(64, action_size)
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+#Remembers steps so data isnt correlated
+class ReplayMemory:
+    def __init__(self, capacity=50000):
+        self.memory = deque(maxlen=capacity)
+
+    def push(self, s, a, r, s2, done):
+        self.memory.append((s, a, r, s2, done))
+
+    def sample(self, batch_size):
+        batch = random.sample(self.memory, batch_size)
+        s, a, r, s2, done = zip(*batch)
+        return (torch.tensor(s, dtype=torch.float32),
+                torch.tensor(a, dtype=torch.int64),
+                torch.tensor(r, dtype=torch.float32),
+                torch.tensor(s2, dtype=torch.float32),
+                torch.tensor(done, dtype=torch.bool))
+
+    def __len__(self):
+        return len(self.memory)
+
+class DQNAgent:
+    def __init__(self, maze_rows=10, maze_cols=10, state_size=10, action_size=len(ACTIONS), gamma=0.99, epsilon_start=1.0, epsilon_end=0.01, epsilon_decay=0.995, batch_size=32, learning_rate=0.001):
+        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, use_local=True)
+        self.state_size = state_size
+        self.action_size = action_size
+        self.memory = ReplayMemory()
+        self.gamma = gamma
+        self.epsilon = epsilon_start
+        self.epsilon_min = epsilon_end
+        self.epsilon_decay = epsilon_decay
+        self.batch_size = batch_size
+
+        self.model = DQN(state_size, action_size)
+        self.model_network = DQN(state_size, action_size)
+        self.model_network.load_state_dict(self.model.state_dict())
+        self.model_update = 500
+        self.steps_done = 0
+        self.optimizer = optim.Adam(self.model.parameters(), lr=learning_rate)
+        self.loss_fn = nn.MSELoss()
+
+    def act(self, state):
+        if random.random() < self.epsilon:
+            return random.choice(ACTIONS)
+        else:
+            state_tensor = torch.tensor(state, dtype=torch.float32).unsqueeze(0)
+            with torch.no_grad():
+                q_values = self.model(state_tensor)
+            return torch.argmax(q_values).item()
+
+    def remember(self, state, action, reward, next_state, done):
+        self.memory.push(state, action, reward, next_state, done)
+
+    def replay(self):
+        if len(self.memory) < self.batch_size:
+            return
+
+        states, actions, rewards, next_states, dones = self.memory.sample(self.batch_size)
+
+        # Compute target Q-values
+        with torch.no_grad():
+            next_q_values = self.model_network(next_states)
+            max_next_q_values = torch.max(next_q_values, dim=1)[0]
+            target_q_values = rewards + (self.gamma * max_next_q_values * (~dones))
+
+        # Compute current Q-values
+        current_q_values = self.model(states).gather(1, actions.unsqueeze(1)).squeeze(1)
+
+        # Compute loss and update model
+        loss = self.loss_fn(current_q_values, target_q_values)
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+
+    def train(self, episodes=1000):
+        for episode in range(episodes):
+            state = self.env.reset()
+            done = False
+            total_reward = 0
+
+            while not done:
+                action = self.act(state)
+                next_state, reward, done = self.env.step(action)
+                self.remember(state, action, reward, next_state, done)
+                state = next_state
+                total_reward += reward
+
+                self.replay()
+
+                self.steps_done += 1
+                if self.steps_done % self.model_update == 0:
+                    self.model_network.load_state_dict(self.model.state_dict())
+
+            print(f"Episode {episode + 1}/{episodes}, Total Reward: {total_reward}, Epsilon: {self.epsilon:.4f}")
+
+            # Decay epsilon
+            if self.epsilon > self.epsilon_min:
+                self.epsilon *= self.epsilon_decay
+
+if __name__ == "__main__":
+   DQNAgent().train(episodes=1000)
