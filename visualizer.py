@@ -7,7 +7,7 @@ WHITE  = (255, 255, 255)    #Floor
 BLACK  = (30,  30,  30)     #Wall
 GREEN  = (50,  200, 100)    # agent
 RED    = (220, 70,  70)     # exit
-GRAY   = (180, 180, 180)    # open cell
+GRAY   = (180, 180, 180)    # grid lines
 YELLOW = (255, 220, 50)     # start
 
 CELL_SIZE = 30
