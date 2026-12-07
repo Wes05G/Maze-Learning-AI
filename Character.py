@@ -15,12 +15,12 @@ MAX_STEPS      = 2000
 
 
 class Environment:
-    def __init__(self, maze_rows=10, maze_cols=10, fixed_maze=True, use_maze=False):
+    def __init__(self, maze_rows=10, maze_cols=10, fixed_maze=True, use_local=False):
         # Set to True if using fixed maze for training False for random
         self.maze_rows = maze_rows
         self.maze_cols = maze_cols
         self.fixed_maze = fixed_maze
-        self.use_maze = use_maze
+        self.use_local = use_local
         self.maze = None
         self.agent_pos = None
         self.steps = 0
@@ -28,16 +28,14 @@ class Environment:
 
     def reset(self):
         # Generate a new maze each episode (or reuse existing one if fixed)
-        self.get_state_for_agent(self.use_local)
         if self.maze is None or not self.fixed_maze:
             self.maze = Maze(self.maze_rows, self.maze_cols)
 
         self.agent_pos = list(self.maze.start)
         self.steps = 0
-        return self._get_state()
+        return self.get_state_for_agent(self.use_local)
 
     def step(self, action):
-        self.get_state_for_agent(self.use_local)
         r, c = self.agent_pos
         dr, dc = {UP: (-1,0), DOWN: (1,0), LEFT: (0,-1), RIGHT: (0,1)}[action]
         nr, nc = r + dr, c + dc
@@ -59,7 +57,7 @@ class Environment:
         elif self.steps >= MAX_STEPS:
             done = True
 
-        return self._get_state(), reward, done
+        return self.get_state_for_agent(self.use_local), reward, done
 
     def _get_state(self):
         # Part 1 state: just the agent's position
