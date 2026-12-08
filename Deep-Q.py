@@ -7,7 +7,6 @@ import torch.nn as nn
 import torch.optim as optim
 from Character import ACTIONS, Environment
 
-# ---- Maze sets (each number is a maze seed; the three sets never overlap) ----
 TRAIN_SEEDS = list(range(0, 100))       # mazes the network learns from
 VAL_SEEDS   = list(range(1000, 1020))   # checked during training to pick the best model
 TEST_SEEDS  = list(range(2000, 2020))   # used ONCE at the end for the final score
