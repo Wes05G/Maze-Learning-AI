@@ -1,3 +1,4 @@
+import copy
 import random
 from collections import deque
 import numpy as np
@@ -5,6 +6,14 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from Character import ACTIONS, Environment
+
+# ---- Maze sets (each number is a maze seed; the three sets never overlap) ----
+TRAIN_SEEDS = list(range(0, 100))       # mazes the network learns from
+VAL_SEEDS   = list(range(1000, 1020))   # checked during training to pick the best model
+TEST_SEEDS  = list(range(2000, 2020))   # used ONCE at the end for the final score
+
+EVAL_EVERY     = 50    # check the validation mazes every N episodes
+EVAL_MAX_STEPS = 500   # give up on a validation/test maze after this many steps
 
 #Replaces Q-Table
 class DQN(nn.Module):
@@ -42,8 +51,10 @@ class ReplayMemory:
         return len(self.memory)
 
 class DQNAgent:
-    def __init__(self, maze_rows=10, maze_cols=10, state_size=10, action_size=len(ACTIONS), gamma=0.99, epsilon_start=1.0, epsilon_end=0.01, epsilon_decay=0.995, batch_size=32, learning_rate=0.001):
-        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, use_local=True)
+    def __init__(self, maze_rows=10, maze_cols=10, state_size=14, action_size=len(ACTIONS), gamma=0.99, epsilon_start=1.0, epsilon_end=0.01, epsilon_decay=0.995, batch_size=32, learning_rate=0.001, maze_seeds=None):
+        self.maze_rows = maze_rows
+        self.maze_cols = maze_cols
+        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, use_local=True, maze_seeds=maze_seeds)
         self.state_size = state_size
         self.action_size = action_size
         self.memory = ReplayMemory()
@@ -61,6 +72,10 @@ class DQNAgent:
         self.optimizer = optim.Adam(self.model.parameters(), lr=learning_rate)
         self.loss_fn = nn.MSELoss()
 
+        # Best model so far, judged on the validation mazes
+        self.best_val = -1
+        self.best_weights = None
+
     def act(self, state):
         if random.random() < self.epsilon:
             return random.choice(ACTIONS)
@@ -69,6 +84,23 @@ class DQNAgent:
             with torch.no_grad():
                 q_values = self.model(state_tensor)
             return torch.argmax(q_values).item()
+
+    # Run the network on each maze with NO exploration and NO learning.
+    # Returns the fraction of mazes it solved.
+    def evaluate(self, seeds, max_steps=EVAL_MAX_STEPS):
+        solved = 0
+        for seed in seeds:
+            env = Environment(self.maze_rows, self.maze_cols, use_local=True, maze_seeds=[seed])
+            state = env.reset()
+            done = False
+            while not done and env.steps < max_steps:
+                state_tensor = torch.tensor(state, dtype=torch.float32).unsqueeze(0)
+                with torch.no_grad():
+                    action = torch.argmax(self.model(state_tensor)).item()
+                state, reward, done = env.step(action)
+            if tuple(env.agent_pos) == env.maze.exit:
+                solved += 1
+        return solved / len(seeds)
 
     def remember(self, state, action, reward, next_state, done):
         self.memory.push(state, action, reward, next_state, done)
@@ -119,5 +151,28 @@ class DQNAgent:
             if self.epsilon > self.epsilon_min:
                 self.epsilon *= self.epsilon_decay
 
+            # Check the validation mazes and keep the best version of the network
+            if (episode + 1) % EVAL_EVERY == 0:
+                val_score = self.evaluate(VAL_SEEDS)
+                print(f"  Validation solved: {val_score:.0%} (best so far: {max(val_score, self.best_val):.0%})")
+                if val_score > self.best_val:
+                    self.best_val = val_score
+                    self.best_weights = copy.deepcopy(self.model.state_dict())
+
 if __name__ == "__main__":
-    DQNAgent().train(episodes=1000)
+    # Seed everything so runs are repeatable
+    random.seed(42)
+    np.random.seed(42)
+    torch.manual_seed(42)
+
+    # Start small (5x5); bump to 10x10 once it works
+    agent = DQNAgent(maze_rows=5, maze_cols=5, maze_seeds=TRAIN_SEEDS)
+    agent.train(episodes=1000)
+
+    # Load the version that did best on the validation mazes
+    if agent.best_weights is not None:
+        agent.model.load_state_dict(agent.best_weights)
+
+    print(f"\nBest validation solved: {agent.best_val:.0%}")
+    print(f"Training mazes solved:  {agent.evaluate(TRAIN_SEEDS):.0%}")
+    print(f"TEST mazes solved:      {agent.evaluate(TEST_SEEDS):.0%}")

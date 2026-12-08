@@ -4,7 +4,9 @@ import random
 
 # Grid is (2*rows+1) x (2*cols+1) so walls fit between cells
 class Maze:
-    def __init__(self, rows=10, cols=10):
+    def __init__(self, rows=10, cols=10, seed=None):
+        # Same seed = same maze every time. No seed = random maze like before.
+        self.rng = random.Random(seed) if seed is not None else random
         self.rows = rows
         self.cols = cols
         self.height = 2 * rows + 1
@@ -35,7 +37,7 @@ class Maze:
                         neighbors.append((nr, nc, dr, dc))
 
             if neighbors:
-                nr, nc, dr, dc = random.choice(neighbors)
+                nr, nc, dr, dc = self.rng.choice(neighbors)
                 self.grid[nr][nc] = 0
                 self.grid[r + dr // 2][c + dc // 2] = 0 
                 stack.append((nr, nc))
