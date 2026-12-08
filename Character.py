@@ -93,12 +93,10 @@ class Environment:
             else:
                 walls.append(1.0)
 
-        # Normalized direction vector toward exit
         dist_r = (er - r) / self.maze.height
         dist_c = (ec - c) / self.maze.width
 
         # Breadcrumbs: how often each neighbor (up, down, left, right) was visited, 0 to 1
-        # This is the agent's "memory" so it stops pacing back and forth forever
         crumbs = []
         for dr, dc in [(-1,0),(1,0),(0,-1),(0,1)]:
             crumbs.append(min(self.visits.get((r + dr, c + dc), 0), 5) / 5)

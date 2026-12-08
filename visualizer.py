@@ -119,5 +119,5 @@ if __name__ == "__main__":
     agent = q_mod.QTableAgent(maze_rows=10, maze_cols=10)
     agent.train(num_episodes=1000)
 
-    vis = Visualizer(agent.env)          # same env = same maze it trained on
+    vis = Visualizer(agent.env)
     vis.run_trained_agent(lambda state: int(np.argmax(agent.Q[state])))
