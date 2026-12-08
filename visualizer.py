@@ -111,7 +111,7 @@ if __name__ == "__main__":
     import numpy as np
 
     # Load "Q-table agent.py" (its name has a space, so normal import won't work)
-    spec = importlib.util.spec_from_file_location("q_table_agent", "Q-table agent.py")
+    spec = importlib.util.spec_from_file_location("q_table_agent", "Q-table_agent.py")
     q_mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(q_mod)
 
