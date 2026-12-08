@@ -54,6 +54,25 @@ class QTableAgent:
 
             self.epsilon = max(self.epsilon * self.epsilon_decay, self.epsilon_min)
 
+    #Runs the maze once using only what it learned (no random moves)
+    def test_run(self, max_steps=500):
+        state = self.env.reset()
+        done = False
+        while not done and self.env.steps < max_steps:
+            action = int(np.argmax(self.Q[state]))
+            state, reward, done = self.env.step(action)
+        solved = tuple(self.env.agent_pos) == self.env.maze.exit
+        return solved, self.env.steps
+
 if __name__ == "__main__":
     agent = QTableAgent(maze_rows=10, maze_cols=10)
     agent.train()
+
+    # Compare the learned path to the shortest possible path (BFS)
+    solved, steps = agent.test_run()
+    shortest = agent.env.maze.shortest_path_length()
+    if solved:
+        print(f"\nAgent solved the maze in {steps} steps. Shortest possible: {shortest} "
+              f"({shortest / steps:.0%} efficient)")
+    else:
+        print(f"\nAgent did not reach the exit in {steps} steps. Shortest possible: {shortest}")

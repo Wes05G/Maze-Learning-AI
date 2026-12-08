@@ -87,8 +87,10 @@ class DQNAgent:
 
     # Run the network on each maze with NO exploration and NO learning.
     # Returns the fraction of mazes it solved.
+    # Also saves each maze's steps vs. the shortest possible (BFS) in self.last_details.
     def evaluate(self, seeds, max_steps=EVAL_MAX_STEPS):
         solved = 0
+        self.last_details = []
         for seed in seeds:
             env = Environment(self.maze_rows, self.maze_cols, use_local=True, maze_seeds=[seed])
             state = env.reset()
@@ -98,9 +100,30 @@ class DQNAgent:
                 with torch.no_grad():
                     action = torch.argmax(self.model(state_tensor)).item()
                 state, reward, done = env.step(action)
-            if tuple(env.agent_pos) == env.maze.exit:
+            reached_exit = tuple(env.agent_pos) == env.maze.exit
+            if reached_exit:
                 solved += 1
+            self.last_details.append({
+                "seed": seed,
+                "solved": reached_exit,
+                "steps": env.steps,
+                "shortest": env.maze.shortest_path_length(),
+            })
         return solved / len(seeds)
+
+    # Compare the agent's paths to the shortest possible paths (from BFS)
+    def print_path_report(self):
+        print(f"{'Maze':>6} {'Agent steps':>12} {'Shortest':>9}")
+        for d in self.last_details:
+            agent_steps = d["steps"] if d["solved"] else "gave up"
+            print(f"{d['seed']:>6} {agent_steps:>12} {d['shortest']:>9}")
+
+        solved = [d for d in self.last_details if d["solved"]]
+        if solved:
+            agent_total = sum(d["steps"] for d in solved)
+            best_total = sum(d["shortest"] for d in solved)
+            print(f"On solved mazes: agent took {agent_total} steps, shortest possible was {best_total} "
+                  f"({best_total / agent_total:.0%} efficient)")
 
     def remember(self, state, action, reward, next_state, done):
         self.memory.push(state, action, reward, next_state, done)
@@ -151,7 +174,6 @@ class DQNAgent:
             if self.epsilon > self.epsilon_min:
                 self.epsilon *= self.epsilon_decay
 
-            # Check the validation mazes and keep the best version of the network
             if (episode + 1) % EVAL_EVERY == 0:
                 val_score = self.evaluate(VAL_SEEDS)
                 print(f"  Validation solved: {val_score:.0%} (best so far: {max(val_score, self.best_val):.0%})")
@@ -160,19 +182,19 @@ class DQNAgent:
                     self.best_weights = copy.deepcopy(self.model.state_dict())
 
 if __name__ == "__main__":
-    # Seed everything so runs are repeatable
     random.seed(42)
     np.random.seed(42)
     torch.manual_seed(42)
 
-    # Start small (5x5); bump to 10x10 once it works
     agent = DQNAgent(maze_rows=5, maze_cols=5, maze_seeds=TRAIN_SEEDS)
     agent.train(episodes=1000)
 
-    # Load the version that did best on the validation mazes
     if agent.best_weights is not None:
         agent.model.load_state_dict(agent.best_weights)
 
     print(f"\nBest validation solved: {agent.best_val:.0%}")
     print(f"Training mazes solved:  {agent.evaluate(TRAIN_SEEDS):.0%}")
     print(f"TEST mazes solved:      {agent.evaluate(TEST_SEEDS):.0%}")
+
+    print("\nTest mazes vs. shortest path (BFS):")
+    agent.print_path_report()

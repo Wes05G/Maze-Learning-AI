@@ -1,5 +1,6 @@
 import numpy as np
 import random
+from collections import deque
 
 
 # Grid is (2*rows+1) x (2*cols+1) so walls fit between cells
@@ -51,6 +52,24 @@ class Maze:
     def display(self):
         for row in self.grid:
             print(''.join(['#' if cell else ' ' for cell in row]))
+
+    # Breadth-first search: finds the fewest steps from start to exit.
+    def shortest_path_length(self):
+        queue = deque([(self.start, 0)])
+        seen = {self.start}
+
+        while queue:
+            (r, c), dist = queue.popleft()
+            if (r, c) == self.exit:
+                return dist
+
+            for dr, dc in [(-1, 0), (1, 0), (0, -1), (0, 1)]:
+                nr, nc = r + dr, c + dc
+                if self.in_bounds(nr, nc) and not self.is_wall(nr, nc) and (nr, nc) not in seen:
+                    seen.add((nr, nc))
+                    queue.append(((nr, nc), dist + 1))
+
+        return None
 
     def is_wall(self, r, c):
         return self.grid[r][c] == 1
