@@ -18,18 +18,18 @@ spec.loader.exec_module(q_mod)
 QTableAgent = q_mod.QTableAgent
 
 SEED = 42
-MAZE_SEEDS = list(range(0, 20))             
-TRANSFER_SEEDS = list(range(3000, 3100))    
-DQN_TRAIN_SEEDS = list(range(0, 100))       
-DQN_TEST_SEEDS = list(range(2000, 2020))    
-SINGLE_5X5_SEED = 0                         
+MAZE_SEEDS = list(range(0, 20))
+TRANSFER_SEEDS = list(range(3000, 3100))
+DQN_TRAIN_SEEDS = list(range(0, 100))
+DQN_TEST_SEEDS = list(range(2000, 2020))
+SINGLE_5X5_SEED = 0
 
 RANDOM_RUNS = 40
 EPISODES = 1000
 LAST_N = 100
 GREEDY_MAX_STEPS = 500
 BIN = 50
-RUN_SEEDS = [0, 1, 2]                       
+RUN_SEEDS = [0, 1, 2]
 
 
 def quiet(fn, *args, **kwargs):
@@ -66,7 +66,7 @@ for seed in MAZE_SEEDS:
         env = Environment(10, 10, maze_seeds=[seed])
         env.reset()
         done = False
-        while not done:  # env ends the episode at MAX_STEPS
+        while not done:
             _, _, done = env.step(random.choice(ACTIONS))
         rand_steps.append(env.steps)
         if tuple(env.agent_pos) == env.maze.exit:
