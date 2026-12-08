@@ -5,8 +5,12 @@ from Character import Environment
 
 #Q-Table initialization
 class QTableAgent:
-    def __init__(self, maze_rows=10, maze_cols=10):
-        self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols) 
+    def __init__(self, maze_rows=10, maze_cols=10, seed=None):
+        # Optional seed: train on one specific maze. No seed = a random maze like before.
+        if seed is not None:
+            self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols, maze_seeds=[seed])
+        else:
+            self.env = Environment(maze_rows=maze_rows, maze_cols=maze_cols)
         # Set to True if using fixed maze for training
         self.maze_rows = maze_rows
         self.maze_cols = maze_cols
@@ -35,6 +39,8 @@ class QTableAgent:
 
     #Trains the agent over multiple episodes    
     def train(self, num_episodes=1000):
+        # Steps taken in each episode, for plotting a learning curve
+        self.episode_steps = []
         for episode in range(num_episodes):
             state = self.env.reset()
             done = False
@@ -48,6 +54,8 @@ class QTableAgent:
                 self.update_Q_table(state, action, reward, next_state)
                 state = next_state
                 total_reward += reward
+
+            self.episode_steps.append(self.env.steps)
 
             if episode % 100 == 0:
                 print(f"Episode {episode}/{num_episodes}. Steps: {self.env.steps}, Total Reward: {total_reward}, Epsilon: {self.epsilon:.4f}")
